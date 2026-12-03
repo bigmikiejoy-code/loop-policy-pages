@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "NT32N63QX4.com.loopapp.loopdating"
+        ],
+        "components": [
+          {
+            "/": "/i"
+          },
+          {
+            "/": "/i/*"
+          }
+        ]
+      }
+    ]
+  }
+}

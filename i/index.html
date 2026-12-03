@@ -49,7 +49,8 @@
     }
     h1 { font-size: 24px; margin-bottom: 8px; }
     .sub { color: var(--muted); font-size: 15px; line-height: 1.5; margin-bottom: 24px; }
-    .code-wrap { margin-bottom: 8px; }
+    .code-wrap { margin: 20px 0 8px; }
+    .code-wrap summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
     .code-label {
       font-size: 12px;
       text-transform: uppercase;
@@ -80,15 +81,6 @@
     }
     .copy-btn:active { transform: scale(0.98); }
     .copy-hint { color: var(--accent); font-size: 13px; min-height: 18px; margin-top: 6px; }
-    .steps {
-      text-align: left;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 2;
-      margin: 20px auto 24px;
-      max-width: 300px;
-    }
-    .steps b { color: var(--text); }
     .store-btn {
       display: block;
       width: 100%;
@@ -101,7 +93,7 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-    .ios-note {
+    .reopen-note {
       font-size: 13px;
       color: var(--muted);
       border: 1px solid var(--border);
@@ -111,7 +103,7 @@
     }
     .footer { margin-top: 24px; font-size: 12px; }
     .footer a { color: var(--muted); text-decoration: none; margin: 0 8px; }
-    .hidden { display: none; }
+    [hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -120,29 +112,24 @@
     <h1>You're invited to Loop</h1>
     <p class="sub">Meet people at great venues near you — in real time.</p>
 
-    <div id="codeWrap" class="code-wrap hidden">
-      <div class="code-label">Your friend's code</div>
-      <div class="code" id="codeText"></div>
-      <button class="copy-btn" id="copyBtn" type="button">Copy code</button>
-      <div class="copy-hint" id="copyHint"></div>
-    </div>
-
-    <div class="steps">
-      <div><b>1.</b> Get the app below</div>
-      <div><b>2.</b> Sign up (takes a minute)</div>
-      <div id="stepAdd"><b>3.</b> Add your friend with the code above</div>
-    </div>
-
     <a class="store-btn" id="playBtn" href="https://play.google.com/store/apps/details?id=com.loopapp.loopdating">
       Get Loop on Google Play
     </a>
-    <a class="store-btn hidden" id="appStoreBtn" href="">
+    <a class="store-btn" id="appStoreBtn" href="https://apps.apple.com/gb/app/id6786242132">
       Get Loop on the App Store
     </a>
-    <div class="ios-note" id="iosNote">
-      <b>On iPhone?</b> Loop for iOS is in App Store review — days away.
-      Copy the code above so it's ready when you download.
-    </div>
+    <p class="reopen-note" id="reopenNote" hidden>
+      After installing or updating Loop, return to your message and tap the original invitation again. If the link still opens this page, use the friend code below in Matches.
+    </p>
+    <p class="reopen-note" id="invalidNote" hidden>This link does not contain a valid invitation.</p>
+
+    <details id="codeWrap" class="code-wrap" hidden>
+      <summary>Use a friend code instead</summary>
+      <div class="code-label">Your friend's code</div>
+      <div class="code" id="codeText"></div>
+      <button class="copy-btn" id="copyBtn" type="button">Copy code</button>
+      <div class="copy-hint" id="copyHint" role="status"></div>
+    </details>
 
     <div class="footer">
       <a href="/privacy/">Privacy</a>·<a href="/terms/">Terms</a>·<a href="/support/">Support</a>
@@ -151,26 +138,27 @@
 
   <script>
     (function () {
-      // Set this the moment the App Store listing goes live.
-      var APP_STORE_URL = 'https://apps.apple.com/gb/app/id6786242132';
-
-      // Code arrives as /i/CODE or /i/?ref=CODE
-      var code = '';
+      var params = new URLSearchParams(location.search);
+      var refs = params.getAll('ref');
       var pathMatch = location.pathname.match(/^\/i\/([A-Za-z0-9]{6,12})\/?$/);
-      if (pathMatch) code = pathMatch[1];
-      if (!code) {
-        var params = new URLSearchParams(location.search);
-        var ref = params.get('ref') || '';
-        if (/^[A-Za-z0-9]{6,12}$/.test(ref)) code = ref;
+      var isLanding = location.pathname === '/i/' || location.pathname === '/i' || location.pathname === '/i/index.html';
+      var code = pathMatch && refs.length === 0 ? pathMatch[1] : isLanding && refs.length === 1 ? refs[0] : '';
+      code = /^[A-Za-z0-9]{6,12}$/.test(code) ? code.toUpperCase() : '';
+
+      var playBtn = document.getElementById('playBtn');
+      var appStoreBtn = document.getElementById('appStoreBtn');
+      var userAgent = navigator.userAgent || '';
+      if (/Android/i.test(userAgent)) appStoreBtn.hidden = true;
+      else if (/iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)) {
+        playBtn.hidden = true;
       }
-      code = code.toUpperCase();
 
       if (code) {
-        document.getElementById('codeWrap').classList.remove('hidden');
+        document.getElementById('reopenNote').hidden = false;
+        document.getElementById('codeWrap').hidden = false;
         document.getElementById('codeText').textContent = code;
 
-        // Carry the code through the Play Store install referrer for future use.
-        var playBtn = document.getElementById('playBtn');
+        // Keep Play attribution available for clients that support install referrer.
         playBtn.href += '&referrer=' + encodeURIComponent('utm_source=invite&utm_content=' + code);
 
         document.getElementById('copyBtn').addEventListener('click', function () {
@@ -182,16 +170,7 @@
             done(false);
           }
         });
-      } else {
-        document.getElementById('stepAdd').classList.add('hidden');
-      }
-
-      if (APP_STORE_URL) {
-        var appStoreBtn = document.getElementById('appStoreBtn');
-        appStoreBtn.href = APP_STORE_URL;
-        appStoreBtn.classList.remove('hidden');
-        document.getElementById('iosNote').classList.add('hidden');
-      }
+      } else document.getElementById('invalidNote').hidden = false;
     })();
   </script>
 </body>

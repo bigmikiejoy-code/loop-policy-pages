@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.loopapp.loopdating",
+      "sha256_cert_fingerprints": [
+        "D6:55:7B:C7:8E:32:AD:E0:EC:A2:91:AF:2F:2A:97:D8:33:D0:4E:31:BC:29:78:CC:6C:5F:46:F7:B5:6F:E3:A4"
+      ]
+    }
+  }
+]

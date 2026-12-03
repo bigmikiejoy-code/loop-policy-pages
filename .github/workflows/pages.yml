@@ -24,10 +24,25 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Package and verify public pages
+        shell: bash
+        run: |
+          git archive --format=tar HEAD -- . ':(exclude).github' > "$RUNNER_TEMP/artifact.tar"
+          tar -tf "$RUNNER_TEMP/artifact.tar" > "$RUNNER_TEMP/loop-pages-members.txt"
+          files=(.well-known/apple-app-site-association .well-known/assetlinks.json
+            i/index.html get/index.html support/index.html account-deletion/index.html
+            privacy/index.html terms/index.html CNAME 404.html)
+          for public_file in "${files[@]}"; do
+            grep -Fxq "$public_file" "$RUNNER_TEMP/loop-pages-members.txt"
+          done
+
+      - name: Upload verified Pages artifact
+        uses: actions/upload-artifact@v4
         with:
-          path: .
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
